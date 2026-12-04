@@ -411,6 +411,31 @@ export class FactorySimulation {
     return true;
   }
 
+  /**
+   * Number of belts that lie on a closed loop (cakes on it come back forever).
+   * Each belt hands over to at most one next belt, so the belts form a
+   * functional graph and loops are found by walking it once.
+   */
+  beltLoopCount() {
+    const next = new Map();
+    for (const e of this.entities.values()) {
+      if (e.kind !== 'belt') continue;
+      const n = this.entityAt(e.x + DX[e.dir], e.y + DY[e.dir]);
+      if (n && n.kind === 'belt' && n.dir !== opposite(e.dir)) next.set(e.id, n.id);
+    }
+    const state = new Map(); // 1 = on the current walk, 2 = done
+    let onLoop = 0;
+    for (const start of next.keys()) {
+      if (state.has(start)) continue;
+      const path = [];
+      let id = start;
+      while (id !== undefined && !state.has(id)) { state.set(id, 1); path.push(id); id = next.get(id); }
+      if (id !== undefined && state.get(id) === 1) onLoop += path.length - path.indexOf(id);
+      for (const p of path) state.set(p, 2);
+    }
+    return onLoop;
+  }
+
   // ------------------------------------------------------------ wings
   /** Main hall rectangle in grid cells. */
   get main() { return this.layout.main; }

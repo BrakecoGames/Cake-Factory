@@ -15,6 +15,7 @@ import { rotateCW } from '../cakes/CakeOperations.js';
 import { DIR_NAMES } from '../simulation/Grid.js';
 import { TUTORIAL_STEPS } from '../gameplay/TutorialManager.js';
 import { drawCake } from './CakePreview.js';
+import { guideFor } from './Guides.js';
 import { COPYRIGHT, BELT, UPGRADES, GLOBAL_UPGRADES } from '../core/Config.js';
 import { WINGS, WING, CORRIDOR } from '../simulation/Layout.js';
 
@@ -244,6 +245,7 @@ export class UI {
       this.input.rot = this.game.sim.entities.get(id)?.rot ?? 0;
     });
     $('inspRemove').addEventListener('click', () => this.input.removeSelected());
+    $('orderGuide').addEventListener('click', () => { this.audio.play('click'); this.openGuide(); });
     $('orderSwitch').addEventListener('click', () => {
       const r = this.game.switchContract();
       this.audio.play(r.ok ? 'click' : 'invalid');
@@ -315,6 +317,7 @@ export class UI {
         const now = performance.now();
         if (now - (this._lastRejectToast ?? -1e9) > 3500) { this._lastRejectToast = now; this.toast(`Wrong cake: ${ev.reason}`, 'bad'); }
         this._lastReject = { cake: ev.cake, reason: ev.reason, orderId: this.game.orders.current.id };
+        $('orderGuide').classList.add('attention');
         this._showLastReject();
       }
     });
@@ -390,6 +393,7 @@ export class UI {
       }
       this._updateBonus(now);
       this._updateTutorialHint();
+      this._updateLoopWarning();
     }
     this._inspT -= dt;
     if (this._inspT <= 0 && this.selected) { this._inspT = 0.25; this._renderInspector(); }
@@ -438,6 +442,7 @@ export class UI {
     $('orderPer').textContent = `$${o.perCake}`;
     $('orderReward').textContent = `$${fmt(o.reward)}`;
     $('orderHint').textContent = o.hint ? `💡 ${o.hint}` : '';
+    $('orderGuide').classList.toggle('hidden', !guideFor(o.id));
     $('orderGoal').innerHTML = this._goalHtml(om.index, o);
     const layers = this._orderCake.layers.length;
     $('orderLayers').textContent = layers > 1 ? `${layers} layers` : '';
@@ -882,6 +887,30 @@ export class UI {
     const r = this.game.buyWing(id);
     this.audio.play(r.ok ? 'complete' : 'invalid');
     if (r.ok) { this.toast(`${WINGS.find((w) => w.id === id).name} is open – run belts through the corridor!`, 'good'); this._confetti(); }
+  }
+
+  /** Warn when pieces can circle forever on a closed conveyor loop (orders with cutting). */
+  _updateLoopWarning() {
+    const o = this.game.orders.current;
+    const cutting = (o.requires || []).includes('cutter');
+    const loops = cutting ? this.game.sim.beltLoopCount() : 0;
+    const w = $('orderWarn');
+    w.classList.toggle('hidden', !loops);
+    if (loops) w.innerHTML = '⚠ <b>Conveyor loop:</b> pieces on it come back again and again. Send halves you don\'t need into a <b>Trash Bin</b>.';
+  }
+
+  /** "Show me how": a schematic of a working line for this order. */
+  openGuide() {
+    const o = this.game.orders.current;
+    const g = guideFor(o.id);
+    if (!g) return;
+    $('orderGuide').classList.remove('attention');
+    this.openModal(`<h2>📐 How to build: ${o.name}</h2>
+      <div class="guide-wrap">${g.svg}</div>
+      <ol class="guide-steps">${g.steps.map((t) => `<li>${t}</li>`).join('')}</ol>
+      <p class="ms-intro">Seen from above, cakes flow from left to right. This exact line is tested – copy it and it works.</p>
+      <div class="actions"><button class="btn primary" id="guideClose">Got it</button></div>`);
+    $('guideClose').onclick = () => this.closeModal();
   }
 
   /** Short names for a set of unlocks ("Layer Stacker, Cherry"). */

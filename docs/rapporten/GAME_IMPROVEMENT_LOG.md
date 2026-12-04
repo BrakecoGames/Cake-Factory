@@ -763,3 +763,13 @@ the corridor; save + reload with a wing; hall expansion after a wing; all layout
 desktop + phone; old save; contract switch; no console errors. Screenshots checked.
 
 **Not tested.** Real-device FPS (software renderer only).
+
+## Iteration 23 – Help for "Half & Half" (player stuck)
+- Player feedback: could not finish Half & Half ("Wrong flavors"). Causes found: leftover halves on a belt
+  loop without Trash Bins, and brown frosting on a vanilla cake mistaken for chocolate cake.
+- Rejection reasons now name the wrong half and the cutter exit to use, tell that leftover halves go into
+  a Trash Bin, and that frosting does not change the flavor ("Chocolate cake comes from an Oven set to Chocolate").
+- New "📐 Show me how" button (Half Moon, Half & Half, Sunrise): schematic + steps; pulses after a rejection.
+- Order panel warns about closed conveyor loops on cutting orders (`FactorySimulation.beltLoopCount`).
+- tests/guides.test.js: every shown line completes its order with 0 rejections; loop detection; messages.
+  120/120 tests, build OK; checked on desktop and phone.
